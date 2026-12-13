@@ -41,7 +41,8 @@ const GAME = (() => {
     } else if (!loaded) setTimeout(() => UI.intro(), 700);
     S.t = Date.now();
     setTimeout(() => document.getElementById('splash').classList.add('hide'), 350);
-    addEventListener('resize', () => RND.resize());
+    const rs = () => { RND.resize(); setTimeout(() => RND.resize(), 350); };
+    addEventListener('resize', rs); addEventListener('orientationchange', rs); if (window.visualViewport) visualViewport.addEventListener('resize', rs);
     document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { const o = SIM.offlineGain(S); if (o && o.gain > 0 && o.away > 120) { S.cash += o.gain; S.rep += o.rep; S.stats.earned += o.gain; UI.toast(`Away ${U.dur(o.away)}: +${U.money(o.gain)}`, 'coin', '#ffcf4a', 4000); } S.t = Date.now(); } });
     addEventListener('pagehide', save);
     requestAnimationFrame(loop);

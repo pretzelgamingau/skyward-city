@@ -2474,6 +2474,8 @@ const RND = (() => {
   }
   let detail = 1;
   function frame(dt) {
+    // iOS can report a stale size around rotation: keep the backing store matched to the CSS size every frame
+    if (cv.clientWidth !== W || cv.clientHeight !== H || cv.width !== Math.round(W * DPR)) resize();
     time += dt; dayT = (dayT + dt / CYCLE) % 1;
     if (cam.tx != null) { const k = Math.min(1, dt * 5); cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k; cam.z += (cam.tz - cam.z) * k; if (Math.abs(cam.tx - cam.x) < 1 && Math.abs(cam.tz - cam.z) < 0.01) cam.tx = null; }
     clampCam();
@@ -3550,7 +3552,8 @@ const GAME = (() => {
     } else if (!loaded) setTimeout(() => UI.intro(), 700);
     S.t = Date.now();
     setTimeout(() => document.getElementById('splash').classList.add('hide'), 350);
-    addEventListener('resize', () => RND.resize());
+    const rs = () => { RND.resize(); setTimeout(() => RND.resize(), 350); };
+    addEventListener('resize', rs); addEventListener('orientationchange', rs); if (window.visualViewport) visualViewport.addEventListener('resize', rs);
     document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { const o = SIM.offlineGain(S); if (o && o.gain > 0 && o.away > 120) { S.cash += o.gain; S.rep += o.rep; S.stats.earned += o.gain; UI.toast(`Away ${U.dur(o.away)}: +${U.money(o.gain)}`, 'coin', '#ffcf4a', 4000); } S.t = Date.now(); } });
     addEventListener('pagehide', save);
     requestAnimationFrame(loop);

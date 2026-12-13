@@ -218,6 +218,8 @@ const RND = (() => {
   }
   let detail = 1;
   function frame(dt) {
+    // iOS can report a stale size around rotation: keep the backing store matched to the CSS size every frame
+    if (cv.clientWidth !== W || cv.clientHeight !== H || cv.width !== Math.round(W * DPR)) resize();
     time += dt; dayT = (dayT + dt / CYCLE) % 1;
     if (cam.tx != null) { const k = Math.min(1, dt * 5); cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k; cam.z += (cam.tz - cam.z) * k; if (Math.abs(cam.tx - cam.x) < 1 && Math.abs(cam.tz - cam.z) < 0.01) cam.tx = null; }
     clampCam();

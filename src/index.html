@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyward City</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:search" content="Skyward City is an offline isometric city-building idle game for landscape phones. You grow towers floor by floor, lay roads, run bus, tram, metro, monorail and maglev lines, choose research pathways and rebirth into new cities. Pastel diorama look with day and night, neon billboards and elevated trains.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1426">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Skyward">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="top" class="hud">
+  <button class="pill" id="city" aria-label="City overview"><span id="lvl"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/><circle id="lvlring" cx="18" cy="18" r="15.5" fill="none" stroke="#3ee0a8" stroke-width="3" stroke-dasharray="97.4" stroke-dashoffset="97.4" stroke-linecap="round"/></svg><span id="lvln">1</span></span><span id="cityname">City</span></button>
+  <div class="pill" id="cash"><span class="ic" data-i="coin"></span><span><span class="v" id="cashv">$0</span><small id="ratev">+$0/s</small></span></div>
+  <div class="pill" id="pop"><span class="ic" data-i="people"></span><span><span class="v" id="popv">0</span><small id="jobv">0 jobs</small></span></div>
+  <div class="pill" id="rep"><span class="ic" data-i="laurel"></span><span><span class="v" id="repv">0</span><small>reputation</small></span></div>
+  <div class="pill" id="hap"><span class="ic" data-i="smile"></span><span><span class="v" id="hapv">50%</span><small id="congv">traffic 0%</small></span></div>
+  <div class="grow"></div>
+  <div id="evchip"><span id="evtxt"></span><span class="bar"><i id="evbar"></i></span></div>
+  <button class="ibtn" id="clockb" aria-label="Time of day"><span data-i="sun" id="clocki"></span></button>
+  <button class="ibtn" id="menub" aria-label="Menu"><span data-i="gear"></span></button>
+</div>
+
+<div id="rail" class="hud">
+  <button class="rb primary" id="b-build"><span data-i="crane"></span>Build</button>
+  <button class="rb" id="b-road"><span data-i="road"></span>Roads</button>
+  <button class="rb" id="b-transit"><span data-i="train"></span>Transit<span class="badge" id="bd-transit"></span></button>
+  <button class="rb" id="b-plan"><span data-i="flask"></span>Plan<span class="badge" id="bd-plan"></span></button>
+  <button class="rb" id="b-dist"><span data-i="map"></span>Land<span class="badge" id="bd-dist"></span></button>
+  <button class="rb" id="b-goals"><span data-i="target"></span>Goals<span class="badge" id="bd-goals"></span></button>
+</div>
+
+<div id="left" class="hud">
+  <div id="views">
+    <button class="vchip" data-v="traffic"><span data-i="car"></span>Traffic</button>
+    <button class="vchip" data-v="cov"><span data-i="train"></span>Transit reach</button>
+    <button class="vchip" data-v="hap"><span data-i="smile"></span>Happiness</button>
+    <button class="vchip" data-v="svc"><span data-i="heart"></span>Services</button>
+    <button class="vchip" data-v="pol"><span data-i="factory"></span>Pollution</button>
+  </div>
+  <div style="display:flex;gap:7px">
+    <button class="ibtn" id="viewsb" aria-label="Map views"><span data-i="layers"></span></button>
+    <button class="ibtn" id="dozeb" aria-label="Bulldoze"><span data-i="doze"></span></button>
+    <button class="ibtn" id="statsb" aria-label="Statistics"><span data-i="chart"></span></button>
+  </div>
+</div>
+
+<div id="mode" class="hud"><span class="t" id="modet"></span><span id="modex"></span><button class="btn sm p" id="moded">Done</button></div>
+<div id="toasts" class="hud"></div>
+<button id="obj" class="hud"><span data-i="target" style="color:var(--gold)"></span><span style="flex:1"><span class="ot" id="objt"></span><div class="meter"><i id="objm"></i></div><small id="objs"></small></span></button>
+<div id="drawer" class="hud"><div class="tabs" id="btabs"></div><div class="cards" id="bcards"></div></div>
+<div id="insp" class="hud"></div>
+<div id="dcard" class="hud"></div>
+<div id="confirm"><span class="lbl" id="clbl"></span><button class="no" id="cno" aria-label="Cancel"><span data-i="x"></span></button><button class="ok" id="cok" aria-label="Build here"><span data-i="check"></span></button></div>
+<div id="sheet"><div class="sh"><div class="shh"><h2 id="sht"></h2><span id="shx"></span><button class="ibtn" id="shc" aria-label="Close"><span data-i="x"></span></button></div><div class="shb" id="shb"></div></div></div>
+<div id="rotate"><div class="ph"></div><b>Turn your phone sideways</b><span style="color:var(--mute)">Skyward is built for landscape.</span><button class="btn sm" id="rotok">Play anyway</button></div>
+<div id="splash"><h1 class="logo">Skyward</h1><p>towers · lines · a whole city</p></div>
+<script>/*JS*/</script>
+</body>
+</html>

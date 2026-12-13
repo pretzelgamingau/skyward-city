@@ -439,7 +439,7 @@ const UI = (() => {
   function tg(k, label) { return `<div class="toggle"><span>${label}</span><button class="sw ${S.settings[k] ? 'on' : ''}" data-set="${k}" aria-label="${label}"></button></div>`; }
   function sheetMenu() {
     const auto = SIM.autoAvailable(S);
-    return `<div class="cols"><div class="box"><h3>Game</h3>${tg('sfx', 'Sound effects')}${tg('music', 'Ambient music')}${tg('haptics', 'Vibration')}${tg('labels', 'District labels')}
+    return `<div class="cols"><div class="box"><h3>Game</h3>${tg('sfx', 'Sound effects')}${tg('music', 'Ambient music')}${tg('haptics', 'Vibration')}${tg('labels', 'District labels')}${tg('autoFull', 'Start in full screen')}
       <div class="toggle"><span>Graphics</span><span class="seg"><button data-q="high" class="${S.settings.quality === 'high' ? 'on' : ''}">Sharp</button><button data-q="low" class="${S.settings.quality === 'low' ? 'on' : ''}">Battery saver</button></span></div>
       <div class="toggle"><span>Auto-upgrade advisors ${auto ? '' : '<small style="color:var(--mute)">(research City Advisors)</small>'}</span><button class="sw ${S.auto.on && auto ? 'on' : ''} ${auto ? '' : 'off'}" data-auto aria-label="Auto upgrade"></button></div>
       ${auto ? `<div class="row"><span>Advisors may spend ${Math.round(S.auto.pct * 100)}% of cash</span><span></span></div><input type="range" min="0.1" max="0.9" step="0.1" value="${S.auto.pct}" data-autopct aria-label="Advisor budget">` : ''}
@@ -476,7 +476,7 @@ const UI = (() => {
     if (d.set) { S.settings[d.set] = !S.settings[d.set]; applySettings(); return renderSheet(); }
     if (d.q) { S.settings.quality = d.q; applySettings(); RND.resize(); RND.refresh(); return renderSheet(); }
     if (t.hasAttribute('data-auto')) { S.auto.on = !S.auto.on; return renderSheet(); }
-    if (t.hasAttribute('data-full')) { try { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch(() => toast('Fullscreen is not available here', 'info')); } catch (err) { toast('Fullscreen is not available here', 'info'); } return; }
+    if (t.hasAttribute('data-full')) { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else goFull(false); return; }
     if (t.hasAttribute('data-tour')) { closeSheet(); return intro(true); }
     if (t.hasAttribute('data-save')) { GAME.save(true); return; }
     if (t.hasAttribute('data-export')) { const code = ST.exportCode(S); const ta = $('imp'); ta.value = code; ta.select(); try { navigator.clipboard.writeText(code).then(() => toast('Save code copied', 'check', '#3ee0a8')).catch(() => toast('Code is in the box: select and copy it', 'info')); } catch (err) { toast('Code is in the box: select and copy it', 'info'); } return; }
@@ -621,8 +621,25 @@ const UI = (() => {
       if (type === 'auto' && st.sel) renderInsp();
     });
   }
-  function init(state) { S = state; ICON.hydrate(); initInput(); initEvents(); applySettings(); }
-  function setState(state) { S = state; lastLvl = 0; select(null); clearMode(); closeBuild(); applySettings(); }
+  // ---------- full screen ----------
+  const isStandalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  function goFull(quiet) {
+    const el = document.documentElement; const f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!f) { if (!quiet) toast('Full screen is not available in this browser. Add the game to your home screen instead.', 'info'); return; }
+    try {
+      const r = f.call(el, { navigationUI: 'hide' });
+      const ok = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not supported */ } };
+      if (r && r.then) r.then(ok).catch(() => { if (!quiet) toast('Full screen was blocked here. Open the game from its own page or home screen.', 'info'); }); else ok();
+    } catch (e) { if (!quiet) toast('Full screen is not available here', 'info'); }
+  }
+  let triedFull = false;
+  function autoFull() {
+    if (triedFull) return; triedFull = true;
+    if (S.settings.autoFull === false || isStandalone() || document.fullscreenElement || document.webkitFullscreenElement) return;
+    goFull(true);
+  }
+  function init(state) { S = state; if (S.settings.autoFull === undefined) S.settings.autoFull = true; ICON.hydrate(); initInput(); initEvents(); applySettings(); document.addEventListener('pointerup', autoFull, true); }
+  function setState(state) { S = state; if (S.settings.autoFull === undefined) S.settings.autoFull = true; lastLvl = 0; select(null); clearMode(); closeBuild(); applySettings(); }
   function tick() {
     hud(); refreshCardCosts(); sheetTick();
     if (st.sel && Date.now() - st.lastInsp > 1000 && !st.pressing) { st.lastInsp = Date.now(); renderInsp(); }

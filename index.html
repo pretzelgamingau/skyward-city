@@ -43,7 +43,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #evchip.on{display:flex}
 #evchip .bar{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}#evchip .bar i{display:block;height:100%;background:#fff}
 /* right rail */
-#rail{right:calc(8px + var(--sr));top:calc(52px + var(--st));bottom:calc(8px + var(--sb));display:flex;flex-direction:column;gap:7px;justify-content:center}
+#rail{right:calc(8px + var(--sr));top:calc(52px + var(--st));bottom:calc(8px + var(--sb));display:flex;flex-direction:column;gap:7px;justify-content:safe center;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#rail::-webkit-scrollbar{display:none}#rail .rb{flex-shrink:0}
 .rb{width:56px;min-height:52px;border-radius:16px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:800;color:#dfe5f1;position:relative;transition:transform .12s}
 .rb:active{transform:scale(.93)}
 .rb.on{background:var(--mint);color:#08251b;border-color:transparent}
@@ -99,7 +99,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #confirm .ok.off{background:#555c6e;color:#999}
 #confirm .lbl{position:absolute;top:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--panel);border-radius:10px;padding:3px 8px;font-size:11.5px;font-weight:800}
 /* inspector */
-#insp{right:calc(72px + var(--sr));top:calc(52px + var(--st));bottom:calc(8px + var(--sb));width:min(330px,46vw);background:var(--panel);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;transform:translateX(calc(100% + 90px));transition:transform .25s cubic-bezier(.2,.9,.3,1);overflow:hidden}
+#insp{right:calc(72px + var(--sr));top:calc(52px + var(--st));bottom:calc(8px + var(--sb));width:min(330px,46vw);background:var(--panel);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;transform:translateX(calc(100% + 140px));transition:transform .25s cubic-bezier(.2,.9,.3,1);overflow:hidden}
 #insp.on{transform:none}
 .ih{display:flex;gap:10px;align-items:center;padding:10px 10px 8px 12px;border-bottom:1px solid var(--line)}
 .ih img{width:54px;height:54px;object-fit:contain}
@@ -213,6 +213,9 @@ textarea{width:100%;height:90px;background:#0b1020;color:var(--ink);border:1px s
 #obj.on{display:flex}#obj.done{border-color:var(--mint);background:rgba(20,60,48,.9)}
 #obj .ot{display:block;line-height:1.2}#obj small{color:var(--mute);font-weight:700;display:block;margin-top:2px}
 #obj .meter{height:4px;margin-top:4px}
+
+@media (max-height:340px){#rail{display:grid;grid-template-columns:repeat(2,48px);grid-auto-rows:52px;align-content:safe center;gap:5px;padding:6px;margin:-6px;overflow-x:hidden;top:calc(46px + var(--st))}#rail .rb{width:48px;min-height:40px;font-size:9px;border-radius:13px}#rail .rb.primary{min-height:40px}#rail .rb svg.i{width:18px;height:18px}#drawer,#insp{right:calc(114px + var(--sr))}#insp{top:calc(46px + var(--st))}.pill{height:32px}.ibtn{width:34px;height:34px}}
+@media (max-height:260px){#rail{grid-auto-rows:44px}#rail .rb{min-height:40px}}
 </style>
 </head>
 <body>
@@ -3282,7 +3285,7 @@ const UI = (() => {
   function tg(k, label) { return `<div class="toggle"><span>${label}</span><button class="sw ${S.settings[k] ? 'on' : ''}" data-set="${k}" aria-label="${label}"></button></div>`; }
   function sheetMenu() {
     const auto = SIM.autoAvailable(S);
-    return `<div class="cols"><div class="box"><h3>Game</h3>${tg('sfx', 'Sound effects')}${tg('music', 'Ambient music')}${tg('haptics', 'Vibration')}${tg('labels', 'District labels')}
+    return `<div class="cols"><div class="box"><h3>Game</h3>${tg('sfx', 'Sound effects')}${tg('music', 'Ambient music')}${tg('haptics', 'Vibration')}${tg('labels', 'District labels')}${tg('autoFull', 'Start in full screen')}
       <div class="toggle"><span>Graphics</span><span class="seg"><button data-q="high" class="${S.settings.quality === 'high' ? 'on' : ''}">Sharp</button><button data-q="low" class="${S.settings.quality === 'low' ? 'on' : ''}">Battery saver</button></span></div>
       <div class="toggle"><span>Auto-upgrade advisors ${auto ? '' : '<small style="color:var(--mute)">(research City Advisors)</small>'}</span><button class="sw ${S.auto.on && auto ? 'on' : ''} ${auto ? '' : 'off'}" data-auto aria-label="Auto upgrade"></button></div>
       ${auto ? `<div class="row"><span>Advisors may spend ${Math.round(S.auto.pct * 100)}% of cash</span><span></span></div><input type="range" min="0.1" max="0.9" step="0.1" value="${S.auto.pct}" data-autopct aria-label="Advisor budget">` : ''}
@@ -3319,7 +3322,7 @@ const UI = (() => {
     if (d.set) { S.settings[d.set] = !S.settings[d.set]; applySettings(); return renderSheet(); }
     if (d.q) { S.settings.quality = d.q; applySettings(); RND.resize(); RND.refresh(); return renderSheet(); }
     if (t.hasAttribute('data-auto')) { S.auto.on = !S.auto.on; return renderSheet(); }
-    if (t.hasAttribute('data-full')) { try { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch(() => toast('Fullscreen is not available here', 'info')); } catch (err) { toast('Fullscreen is not available here', 'info'); } return; }
+    if (t.hasAttribute('data-full')) { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else goFull(false); return; }
     if (t.hasAttribute('data-tour')) { closeSheet(); return intro(true); }
     if (t.hasAttribute('data-save')) { GAME.save(true); return; }
     if (t.hasAttribute('data-export')) { const code = ST.exportCode(S); const ta = $('imp'); ta.value = code; ta.select(); try { navigator.clipboard.writeText(code).then(() => toast('Save code copied', 'check', '#3ee0a8')).catch(() => toast('Code is in the box: select and copy it', 'info')); } catch (err) { toast('Code is in the box: select and copy it', 'info'); } return; }
@@ -3464,8 +3467,25 @@ const UI = (() => {
       if (type === 'auto' && st.sel) renderInsp();
     });
   }
-  function init(state) { S = state; ICON.hydrate(); initInput(); initEvents(); applySettings(); }
-  function setState(state) { S = state; lastLvl = 0; select(null); clearMode(); closeBuild(); applySettings(); }
+  // ---------- full screen ----------
+  const isStandalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  function goFull(quiet) {
+    const el = document.documentElement; const f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!f) { if (!quiet) toast('Full screen is not available in this browser. Add the game to your home screen instead.', 'info'); return; }
+    try {
+      const r = f.call(el, { navigationUI: 'hide' });
+      const ok = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not supported */ } };
+      if (r && r.then) r.then(ok).catch(() => { if (!quiet) toast('Full screen was blocked here. Open the game from its own page or home screen.', 'info'); }); else ok();
+    } catch (e) { if (!quiet) toast('Full screen is not available here', 'info'); }
+  }
+  let triedFull = false;
+  function autoFull() {
+    if (triedFull) return; triedFull = true;
+    if (S.settings.autoFull === false || isStandalone() || document.fullscreenElement || document.webkitFullscreenElement) return;
+    goFull(true);
+  }
+  function init(state) { S = state; if (S.settings.autoFull === undefined) S.settings.autoFull = true; ICON.hydrate(); initInput(); initEvents(); applySettings(); document.addEventListener('pointerup', autoFull, true); }
+  function setState(state) { S = state; if (S.settings.autoFull === undefined) S.settings.autoFull = true; lastLvl = 0; select(null); clearMode(); closeBuild(); applySettings(); }
   function tick() {
     hud(); refreshCardCosts(); sheetTick();
     if (st.sel && Date.now() - st.lastInsp > 1000 && !st.pressing) { st.lastInsp = Date.now(); renderInsp(); }

@@ -4,9 +4,15 @@ const ART = (() => {
   const HW = 32, HH = 16, FH = 7;
   const { B } = D;
   const cache = new Map();
-  const MAXC = 260;
-  let scale = 2;
-  function setScale(s) { if (s !== scale) { scale = s; cache.clear(); } }
+  let bytes = 0, BUDGET = 72e6; // canvas pixel memory budget for sprites
+  let scale = 2, maxScale = 2;
+  // per-frame build budget: when exceeded, fall back to any cached version of the building
+  let frameBudget = 1e9, frameStart = 0, misses = 0;
+  const lastByType = new Map();
+  function setScale(s) { maxScale = s; scale = s; }
+  function beginFrame(ms) { frameStart = performance.now(); frameBudget = ms; misses = 0; }
+  function setBudget(b) { BUDGET = b; trim(); }
+  function trim() { while (bytes > BUDGET && cache.size) { const k = cache.keys().next().value; const v = cache.get(k); bytes -= v.bytes; cache.delete(k); if (v.cv.width) { v.cv.width = 0; v.cv.height = 0; } } }
 
   function floorsOf(b) { const d = B[b.t]; return d.fl + Math.floor((b.l - 1) * (d.fpl || 0)); }
   function heightOf(b) {
@@ -509,11 +515,30 @@ const ART = (() => {
     }
   }
 
-  function sprite(b, night) {
+  const SCALES = [0.5, 1, 1.5, 2];
+  function sprite(b, night, want) {
     const def = B[b.t]; const f = floorsOf(b);
-    const key = scale + '|' + b.t + '|' + f + '|' + ((b.v || 0) % 8) + '|' + (night ? 1 : 0) + (def.style === 'park' ? '|' + Math.min(b.l, 6) : '');
+    const sc = want ? Math.min(want, maxScale) : scale;
+    const base = '|' + b.t + '|' + f + '|' + ((b.v || 0) % 8) + '|' + (night ? 1 : 0) + (def.style === 'park' ? '|' + Math.min(b.l, 6) : '');
+    const key = sc + base;
     let sp = cache.get(key);
     if (sp) { cache.delete(key); cache.set(key, sp); return sp; }
+    if (performance.now() - frameStart > frameBudget) {
+      misses++;
+      for (const s2 of SCALES) { const o = cache.get(s2 + base); if (o) return o; }
+      const any = lastByType.get(b.t + '|' + (night ? 1 : 0) + '|' + def.s);
+      if (any && cache.has(any.key)) return any;
+    }
+    const old = scale; scale = sc;
+    sp = build(b, night, def, f);
+    scale = old;
+    sp.key = key; sp.bytes = sp.cv.width * sp.cv.height * 4;
+    cache.set(key, sp); bytes += sp.bytes; trim();
+    lastByType.set(b.t + '|' + (night ? 1 : 0) + '|' + def.s, sp);
+    return sp;
+  }
+  function build(b, night, def, f) {
+    let sp;
     const s = def.s; const h = heightOf(b) + 30;
     const w = s * 64 + 24; const hh = s * 32 + h + 10;
     const cv = (typeof OffscreenCanvas !== 'undefined') ? new OffscreenCanvas(Math.ceil(w * scale), Math.ceil(hh * scale)) : Object.assign(document.createElement('canvas'), { width: Math.ceil(w * scale), height: Math.ceil(hh * scale) });
@@ -529,8 +554,6 @@ const ART = (() => {
       ctx.globalCompositeOperation = 'source-over';
     }
     sp = { cv, ox, oy, w, h: hh };
-    cache.set(key, sp);
-    if (cache.size > MAXC) cache.delete(cache.keys().next().value);
     return sp;
   }
   // small icon (for UI cards): render building at level-based sample into data URL
@@ -539,9 +562,7 @@ const ART = (() => {
     const k = id + '|' + lvl; if (iconCache[k]) return iconCache[k];
     const def = B[id];
     const fake = { t: id, l: Math.min(def.max, lvl), v: 1, x: 0, y: 0 };
-    const old = scale; scale = 1.5;
-    const sp = sprite(fake, false);
-    scale = old;
+    const sp = (()=>{const o=scale; scale=1.5; const r=build(fake,false,def,floorsOf(fake)); scale=o; return r;})(); // not cached
     const c = document.createElement('canvas'); const S = 120; c.width = S; c.height = S;
     const g = c.getContext('2d');
     const k2 = Math.min(S / sp.cv.width, S / sp.cv.height) * 0.95;
@@ -549,5 +570,5 @@ const ART = (() => {
     const url = c.toDataURL();
     iconCache[k] = url; return url;
   }
-  return { HW, HH, FH, sprite, floorsOf, heightOf, setScale, icon, mk, cache };
+  return { HW, HH, FH, sprite, floorsOf, heightOf, setScale, beginFrame, setBudget, icon, mk, cache, stats: () => ({ n: cache.size, mb: Math.round(bytes / 1e6), misses }) };
 })();

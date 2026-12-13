@@ -21,11 +21,14 @@ const RND = (() => {
     for (let i = 0; i < 6; i++) clouds.push({ x: Math.random() * MAP, y: Math.random() * MAP, s: 0.6 + Math.random() * 0.8, v: 0.15 + Math.random() * 0.2 });
   }
   function setState(s) { S = s; groundDirty = true; cars = []; const st = S.start; centerOn((st % DN) * DIST + 5, Math.floor(st / DN) * DIST + 5); }
+  let dprCap = 2;
+  // lower the canvas resolution step by step if the phone can't keep up (never below 1)
+  function adapt(avgDt) { if (avgDt > 0.026 && dprCap > 1 && (window.devicePixelRatio || 1) > 1) { dprCap = Math.max(1, dprCap - 0.25); resize(); return true; } return false; }
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, S && S.settings.quality === 'low' ? 1 : 2);
+    DPR = Math.min(window.devicePixelRatio || 1, S && S.settings.quality === 'low' ? 1 : dprCap);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    ART.setScale(S && S.settings.quality === 'low' ? 1 : (DPR > 1.5 ? 2 : 1.5));
+    ART.setScale(S && S.settings.quality === 'low' ? 1 : 1.5);
   }
   const iso = (x, y) => [(x - y) * HW, (x + y) * HH];
   function w2s(wx, wy) { return [(wx - cam.x) * cam.z + W / 2, (wy - cam.y) * cam.z + H / 2]; }
@@ -213,6 +216,7 @@ const RND = (() => {
     const t = dayT;
     if (t < 0.62) return 0; if (t < 0.72) return (t - 0.62) / 0.1; if (t < 0.9) return 1; return 1 - (t - 0.9) / 0.1;
   }
+  let detail = 1;
   function frame(dt) {
     time += dt; dayT = (dayT + dt / CYCLE) % 1;
     if (cam.tx != null) { const k = Math.min(1, dt * 5); cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k; cam.z += (cam.tz - cam.z) * k; if (Math.abs(cam.tx - cam.x) < 1 && Math.abs(cam.tz - cam.z) < 0.01) cam.tx = null; }
@@ -220,6 +224,8 @@ const RND = (() => {
     const g = G();
     if (groundDirty || !paths) { buildGround(); buildObjects(); spawnCars(); }
     const nf = nightness();
+    { const need = DPR * cam.z; const t = need <= 0.6 ? 0.5 : need <= 1.1 ? 1 : need <= 1.6 ? 1.5 : 2; const lo = { 2: 1.6, 1.5: 1.1, 1: 0.6, 0.5: 0 }[detail]; if (t > detail || need < lo - 0.1) detail = t; }
+    ART.beginFrame(groundDirty ? 1e9 : 7);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // background
     const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -302,8 +308,9 @@ const RND = (() => {
     const [sx, sy] = iso(b.x, b.y);
     const sc = ART.cache;
     const blend = nf > 0.02 && nf < 0.98;
-    const spD = (nf < 0.98) ? ART.sprite(b, false) : null;
-    const spN = (nf > 0.02) ? ART.sprite(b, true) : null;
+    const dl = blend ? Math.max(0.5, detail - 0.5) : detail; // dusk/dawn needs two images per building, keep them lighter
+    const spD = (nf < 0.98) ? ART.sprite(b, false, dl) : null;
+    const spN = (nf > 0.02) ? ART.sprite(b, true, dl) : null;
     const sp = spD || spN; const k = 1 / (sp.cv.width / sp.w);
     const bi = G().bi[idx != null ? idx : S.blds.indexOf(b)];
     if (spD) ctx.drawImage(spD.cv, sx - spD.ox, sy - spD.oy, spD.w, spD.h);
@@ -580,5 +587,5 @@ const RND = (() => {
   function refresh() { groundDirty = true; }
   function getTime() { return dayT; }
   function setTime(t) { dayT = t; }
-  return { init, setState, resize, frame, cam, view, s2t, s2w, w2s, iso, centerOn, flyTo, refresh, markGround, puff, sparkle, floatText, pick, hitAirship, nightness, getTime, setTime, spawnCars, visRange };
+  return { init, setState, resize, adapt, frame, cam, view, s2t, s2w, w2s, iso, centerOn, flyTo, refresh, markGround, puff, sparkle, floatText, pick, hitAirship, nightness, getTime, setTime, spawnCars, visRange };
 })();

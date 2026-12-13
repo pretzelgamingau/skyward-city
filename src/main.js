@@ -48,6 +48,7 @@ const GAME = (() => {
     CLOUD.init(d => { if (d.t > (S.t || 0) + 120000) { try { const ns = ST.deserialize(d.s); load(ns); UI.toast('Restored your newer cloud backup', 'check', '#3ee0a8'); } catch (e) { /* ignore bad backup */ } } });
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
+  let frozen = false, perfAcc = 0, perfN = 0;
   function loop(ts) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, (ts - (last || ts)) / 1000); last = ts;
@@ -58,7 +59,9 @@ const GAME = (() => {
     if (uiAcc >= 0.25) { UI.tick(); uiAcc = 0; }
     if (saveAcc >= 15) { save(); saveAcc = 0; }
     if (coinAcc >= 1.4) { coinAcc = 0; coinPop(); }
-    RND.frame(dt);
+    const sh = !!UI.st.sheet;
+    if (!sh && !document.hidden && dt > 0) { perfAcc += dt; perfN++; if (perfAcc > 3) { if (perfN > 10) RND.adapt(perfAcc / perfN); perfAcc = 0; perfN = 0; } } else { perfAcc = 0; perfN = 0; }
+    if (!(sh && frozen)) RND.frame(dt); frozen = sh; // world is hidden behind full sheets
     UI.positionConfirm();
   }
   function coinPop() {

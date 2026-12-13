@@ -439,11 +439,11 @@ const UI = (() => {
   function tg(k, label) { return `<div class="toggle"><span>${label}</span><button class="sw ${S.settings[k] ? 'on' : ''}" data-set="${k}" aria-label="${label}"></button></div>`; }
   function sheetMenu() {
     const auto = SIM.autoAvailable(S);
-    return `<div class="cols"><div class="box"><h3>Game</h3>${tg('sfx', 'Sound effects')}${tg('music', 'Ambient music')}${tg('haptics', 'Vibration')}${tg('labels', 'District labels')}${tg('autoFull', 'Start in full screen')}
+    return `<div class="cols"><div class="box"><h3>Game</h3>${tg('sfx', 'Sound effects')}${tg('music', 'Ambient music')}${tg('haptics', 'Vibration')}${tg('labels', 'District labels')}${isIOS ? '' : tg('autoFull', 'Start in full screen')}
       <div class="toggle"><span>Graphics</span><span class="seg"><button data-q="high" class="${S.settings.quality === 'high' ? 'on' : ''}">Sharp</button><button data-q="low" class="${S.settings.quality === 'low' ? 'on' : ''}">Battery saver</button></span></div>
       <div class="toggle"><span>Auto-upgrade advisors ${auto ? '' : '<small style="color:var(--mute)">(research City Advisors)</small>'}</span><button class="sw ${S.auto.on && auto ? 'on' : ''} ${auto ? '' : 'off'}" data-auto aria-label="Auto upgrade"></button></div>
       ${auto ? `<div class="row"><span>Advisors may spend ${Math.round(S.auto.pct * 100)}% of cash</span><span></span></div><input type="range" min="0.1" max="0.9" step="0.1" value="${S.auto.pct}" data-autopct aria-label="Advisor budget">` : ''}
-      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-full>${ic('full')}Fullscreen</button><button class="btn sm" data-tour>${ic('info')}How to play</button></div></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${isStandalone() ? '' : `<button class="btn sm" data-full>${ic('full')}${isIOS ? 'Full screen (add to Home Screen)' : 'Fullscreen'}</button>`}<button class="btn sm" data-tour>${ic('info')}How to play</button></div></div>
       <div class="box"><h3>Save</h3><p class="desc" style="margin-top:0">The game saves on this device every few seconds and works fully offline.${CLOUD.on ? ' A backup also syncs to your Claude account when online.' : ''}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm p" data-save>${ic('check')}Save now</button><button class="btn sm" data-export>Copy save code</button></div>
       <h4>Load a save code</h4><textarea id="imp" placeholder="Paste a save code here"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" data-import>Load code</button><button class="btn sm d" data-reset>${ic('trash')}${st.reset2 ? 'Tap again: erase everything' : 'Erase all progress'}</button></div></div></div>`;
   }
@@ -514,7 +514,7 @@ const UI = (() => {
     ICON.hydrate($('shb'));
   }
   function modal(title, html, icon = 'info') {
-    st.sheet = 'modal'; $('sheet').classList.add('on');
+    st.sheet = 'modal'; $('sheet').classList.add('on'); $('shb').scrollTop = 0;
     $('sht').innerHTML = ic(icon) + esc(title); $('shx').innerHTML = '';
     $('shb').innerHTML = html + `<button class="btn p" style="margin-top:14px" data-introok>${ic('check')}Continue</button>`; ICON.hydrate($('shb'));
   }
@@ -623,8 +623,16 @@ const UI = (() => {
   }
   // ---------- full screen ----------
   const isStandalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  const isIOS = /iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && !document.documentElement.requestFullscreen);
+  function iosHint() {
+    S.settings.iosHint = 1;
+    modal('Play full screen on iPhone', `<p class="desc" style="font-size:14px">iPhone Safari doesn't let web pages go full screen, but the game can run as its own app with no browser bars:</p>
+      <div class="desc" style="font-size:14px;line-height:1.9"><b>1.</b> Tap the Share button ${ic('share')} in Safari's toolbar (turn the phone upright if you can't see the toolbar).<br><b>2.</b> Scroll down and tap <b>Add to Home Screen</b> ${ic('plus2')}.<br><b>3.</b> Open <b>Skyward</b> from your home screen. It runs full screen and offline.</div>
+      <p class="desc">The home screen app keeps its own save. To carry this city over, use Settings, then Export here, and Import in the app.</p>`, 'full');
+  }
   function goFull(quiet) {
     const el = document.documentElement; const f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (isIOS && !isStandalone()) { if (!quiet) iosHint(); return; }
     if (!f) { if (!quiet) toast('Full screen is not available in this browser. Add the game to your home screen instead.', 'info'); return; }
     try {
       const r = f.call(el, { navigationUI: 'hide' });
@@ -640,7 +648,9 @@ const UI = (() => {
   }
   function init(state) { S = state; if (S.settings.autoFull === undefined) S.settings.autoFull = true; ICON.hydrate(); initInput(); initEvents(); applySettings(); document.addEventListener('pointerup', autoFull, true); }
   function setState(state) { S = state; if (S.settings.autoFull === undefined) S.settings.autoFull = true; lastLvl = 0; select(null); clearMode(); closeBuild(); applySettings(); }
+  let iosT = 0;
   function tick() {
+    if (isIOS && !S.settings.iosHint && !isStandalone() && !st.sheet && (iosT += 0.25) > 25) iosHint();
     hud(); refreshCardCosts(); sheetTick();
     if (st.sel && Date.now() - st.lastInsp > 1000 && !st.pressing) { st.lastInsp = Date.now(); renderInsp(); }
     if (st.mode && st.mode.k === 'dist' && RND.view.distSel != null && Date.now() - st.lastInsp > 1000) { st.lastInsp = Date.now(); renderDistCard(RND.view.distSel); }
